@@ -5,7 +5,7 @@
 # RSR Anti-Pattern CI Check
 # SPDX-License-Identifier: MPL-2.0
 #
-# Enforces: No TypeScript, No Go, No Python (except SaltStack), No npm
+# Enforces: No TypeScript, No Go, No Python (except SaltStack), No Node.js, No yarn
 # Allows: AffineScript, Bun, Deno, WASM, Rust, OCaml, Haskell, Guile/Scheme
 
 name: RSR Anti-Pattern Check
@@ -52,13 +52,17 @@ jobs:
             exit 1
           fi
           echo "✅ No non-SaltStack Python files"
-      - name: Check for npm lockfiles
+      - name: Check for yarn and Node.js
         run: |
-          if [ -f "package-lock.json" ] || [ -f "yarn.lock" ]; then
-            echo "❌ npm/yarn lockfile detected - use Deno instead"
+          if [ -f "yarn.lock" ] || [ -f ".yarnrc" ] || [ -f ".yarnrc.yml" ]; then
+            echo "❌ yarn detected - use Bun instead (Deno, pnpm, npm as fallbacks)"
             exit 1
           fi
-          echo "✅ No npm lockfiles"
+          if [ -f ".nvmrc" ] || [ -f ".node-version" ]; then
+            echo "❌ Node.js version pin detected - use Bun instead"
+            exit 1
+          fi
+          echo "✅ No yarn or Node.js markers"
       - name: Check for tsconfig
         run: |
           if [ -f "tsconfig.json" ]; then
@@ -66,14 +70,14 @@ jobs:
             exit 1
           fi
           echo "✅ No tsconfig.json"
-      - name: Verify Deno presence (if package.json exists)
+      - name: Check JS runtime lockfile (if package.json exists)
         run: |
           if [ -f "package.json" ]; then
-            if [ ! -f "deno.json" ] && [ ! -f "deno.jsonc" ]; then
-              echo "⚠️ Warning: package.json without deno.json - migration recommended"
+            if [ ! -f "bun.lock" ] && [ ! -f "deno.json" ] && [ ! -f "deno.jsonc" ] && [ ! -f "pnpm-lock.yaml" ] && [ ! -f "package-lock.json" ]; then
+              echo "⚠️ Warning: package.json without a Bun, Deno, pnpm or npm lockfile - add bun.lock"
             fi
           fi
-          echo "✅ Deno configuration check complete"
+          echo "✅ JS runtime check complete"
       - name: Summary
         run: |
           echo "╔════════════════════════════════════════════════════════════╗"
@@ -82,5 +86,5 @@ jobs:
           echo "║  Allowed: AffineScript, Bun, Deno, WASM, Rust, OCaml,     ║"
           echo "║           Haskell, Guile/Scheme, SaltStack (Python)        ║"
           echo "║                                                            ║"
-          echo "║  Blocked: TypeScript, Go, npm, Python (non-Salt)          ║"
+          echo "║  Blocked: TypeScript, Go, Node.js, yarn, Python (non-Salt)║"
           echo "╚════════════════════════════════════════════════════════════╝"
