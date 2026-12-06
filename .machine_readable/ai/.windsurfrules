@@ -25,7 +25,7 @@
 
 # BANNED LANGUAGES
 # TypeScript -> AffineScript
-# Node.js / yarn -> Bun (Bun first; Deno, pnpm, npm as fallbacks)
+# Node.js / npm / bun -> Deno
 # Go -> Rust
 # Python -> Julia or Rust
 
