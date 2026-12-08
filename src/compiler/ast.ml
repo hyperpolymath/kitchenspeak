@@ -63,9 +63,11 @@ type ceremony = { ce_name : string; ce_settings : (string * string) list }
 (* ── Steps & mission body ─────────────────────────────────────────────────── *)
 type cmp = Ge | Le | Gt | Lt | Eq
 
+type echo_value = EchoSymbol of string | EchoQuantity of quantity
+
 type cond =
   | TropCond of string * cmp * quantity   (* ~ metric cmp qty   *)
-  | EchoCond of string * cmp * string     (* @ echo  cmp value  *)
+  | EchoCond of string * cmp * echo_value (* @ echo  cmp value  *)
 
 type fail = Abort | Recover | Warm
 
@@ -125,13 +127,14 @@ let dim_eq a b = match a, b with
   | _ -> a = b
 
 (* Pretty-print a quantity in a readable canonical unit. *)
-let show_qty q =
-  let u = match q.q_dim with
+let base_unit = function
     | Temperature -> "C" | Time -> "s" | Mass -> "g" | Torque -> "Nm"
     | AngularRate -> "rpm" | Length -> "cm" | Power -> "W"
     | Viscosity -> "Pa.s" | TempRate -> "C/s" | Dimensionless -> ""
-    | DUnknown u -> u in
+    | DUnknown u -> u
+
+let show_qty q =
   let m = q.q_mag in
   let ms = if Float.equal (Float.round m) m then Printf.sprintf "%.0f" m
            else Printf.sprintf "%g" m in
-  ms ^ u
+  ms ^ base_unit q.q_dim

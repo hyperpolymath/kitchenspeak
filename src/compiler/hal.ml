@@ -34,9 +34,28 @@ let jnum f =
 
 let fail_name = function Abort -> "ABORT" | Recover -> "RECOVER" | Warm -> "WARM"
 
-let cond_str = function
-  | TropCond (m, _, q) -> Printf.sprintf "~ %s -> %s" m (show_qty q)
-  | EchoCond (e, _, v) -> Printf.sprintf "@%s == %s" e v
+let comparison = function
+  | Ge -> ">=" | Le -> "<=" | Gt -> ">" | Lt -> "<" | Eq -> "=="
+
+(* Keep the display text and the machine-readable predicate in agreement.
+   Seventeen significant digits round-trip an OCaml float. *)
+let condition_fields cond =
+  let kind, prefix, name, op, rhs = match cond with
+    | TropCond (name, op, q) -> "metric", "~ ", name, op, EchoQuantity q
+    | EchoCond (name, op, rhs) -> "echo", "@", name, op, rhs in
+  let display, value, unit = match rhs with
+    | EchoQuantity q ->
+      let magnitude = Printf.sprintf "%.17g" q.q_mag in
+      let unit = base_unit q.q_dim in
+      magnitude ^ unit, magnitude, jstr unit
+    | EchoSymbol ("true" | "false" as b) -> b, b, "null"
+    | EchoSymbol symbol -> symbol, jstr symbol, "null" in
+  let operator = comparison op in
+  let until = Printf.sprintf "%s%s %s %s" prefix name operator display in
+  let predicate = Printf.sprintf
+      "{ \"kind\": %s, \"source\": %s, \"operator\": %s, \"value\": %s, \"unit\": %s }"
+      (jstr kind) (jstr name) (jstr operator) value unit in
+  jstr until, predicate
 
 (* primary requested value in a step, matching the capability's controlled dim *)
 let primary_value capb args =
@@ -76,13 +95,15 @@ let emit_step target (app : appliance) (capb : capability) (s : step) ~first =
   let wit = match s.s_until with
     | Some (EchoCond (e, _, _)) -> jstr ("@" ^ e)
     | _ -> "null" in
-  let until = match s.s_until with Some c -> jstr (cond_str c) | None -> "null" in
+  let until, predicate = match s.s_until with
+    | Some c -> condition_fields c | None -> "null", "null" in
   out "      {\n";
   out (Printf.sprintf "        \"actor\": %s, \"appliance\": %s, \"verb\": %s,\n"
          (jstr s.s_actor) (jstr app.a_name) (jstr s.s_verb));
   out (Printf.sprintf "        \"envelope\": %s%s,\n" value_json reach_json);
-  out (Printf.sprintf "        \"until\": %s, \"max_duration_s\": %s, \"on_fail\": %s, \"witness\": %s"
-         until maxd onf wit);
+  out (Printf.sprintf "        \"until\": %s, \"until_predicate\": %s,\n" until predicate);
+  out (Printf.sprintf "        \"max_duration_s\": %s, \"on_fail\": %s, \"witness\": %s"
+         maxd onf wit);
   (match target with
    | Matter ->
      let cl, attr = matter_map s.s_verb in
