@@ -15,8 +15,7 @@ workflows:
     '.github/workflows/e2e.yml': []
     '.github/workflows/estate-rules.yml':
         - 'actions/checkout@v7.0.1'
-    '.github/workflows/governance.yml':
-        - 'hyperpolymath/standards@571cc734cd69fb846032ec77a662aa8ee4fc32cd'
+    '.github/workflows/governance.yml': []
     '.github/workflows/guix-nix-policy.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/hypatia-scan.yml':
