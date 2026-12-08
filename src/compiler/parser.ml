@@ -43,7 +43,10 @@ let parse (arr : (token * int) array) : program =
   let kw s = if is_kw s then adv () else err ("expected keyword '" ^ s ^ "'") in
   let accept t = if peek () = t then (adv (); true) else false in
   let parse_qty () = match peek () with
-    | TQTY (m, u) -> adv (); Units.normalize m u
+    | TQTY (m, u) ->
+      let q = Units.normalize m u in
+      if not (Float.is_finite q.q_mag) then err "quantity exceeds finite range";
+      adv (); q
     | _ -> err "expected a dimensioned quantity" in
 
   (* ── limit blocks: thermal/mechanical/chemical { (hard|soft)? name: qty ; } ── *)
@@ -203,8 +206,8 @@ let parse (arr : (token * int) array) : program =
     | TAT -> adv ();
       let e = ident () in let c = parse_cmp () in
       let v = match peek () with
-        | TIDENT s -> adv (); s
-        | TQTY (m, u) -> adv (); Ast.show_qty (Units.normalize m u)
+        | TIDENT s -> adv (); EchoSymbol s
+        | TQTY _ -> EchoQuantity (parse_qty ())
         | _ -> err "expected echo comparison value" in
       EchoCond (e, c, v)
     | _ -> err "expected '~' or '@' condition" in

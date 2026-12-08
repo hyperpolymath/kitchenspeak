@@ -44,7 +44,8 @@ capability invocations. This is the join point every backend projects from.
       "appliance": "Hob",
       "verb": "Heat",
       "envelope": { "quantity": "Temperature", "value": 82, "unit": "82C" },
-      "until": "~ temp -> 80C",
+      "until": "~ temp >= 80C",
+      "until_predicate": { "kind": "metric", "source": "temp", "operator": ">=", "value": 80, "unit": "C" },
       "max_duration_s": 480,
       "on_fail": "ABORT",
       "witness": null
@@ -62,7 +63,8 @@ capability invocations. This is the join point every backend projects from.
 | `verb`           | string        | The capability invoked.
 | `envelope`       | object\|null  | The primary controlled quantity: `{quantity, value (base unit), unit}`. `null` when the step requests no primary quantity (e.g. a witness-only `Poach`).
 | `reach`          | number?       | Present for spatial capabilities (robot arm), in cm.
-| `until`          | string        | The postcondition (a `~` tropical threshold or an `@` echo witness).
+| `until`          | string or null | Human-readable stopping condition, including its comparison operator.
+| `until_predicate` | object or null | Compare the observed `source` (left operand, `kind` of `metric` or `echo`) with `value` (right operand) using `operator` from `<`, `<=`, `==`, `>=`, `>`. Numeric values use the named base `unit` (empty string for dimensionless). Echo booleans and symbols carry a JSON boolean or string and a null unit. All backend projections carry the same predicate.
 | `max_duration_s` | number        | The wall-clock budget in seconds (the termination witness).
 | `on_fail`        | string        | `ABORT` \| `RECOVER` \| `WARM`.
 | `witness`        | string\|null  | The `@echo` that releases the barrier, or `null`.
