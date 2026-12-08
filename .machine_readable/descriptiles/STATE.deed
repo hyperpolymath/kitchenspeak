@@ -1,0 +1,19 @@
+;; SPDX-License-Identifier: MPL-2.0
+(descriptile-deed
+  :schema-version "1.0.0"
+  :canonical-name "kitchenspeak"
+  :of-chora #u8"gv-clade-index:github.com/hyperpolymath/kitchenspeak"
+  :affirmed "2026-12-08" :affirmed-by agent
+  (status
+    :phase active
+    :since "2026-03-16"
+    :present #t
+    :aliases ()
+    :merged-into ""
+    :superseded-by ""
+    :successors ()
+    :ended ""
+    (history
+      (entry :phase active :since "2026-03-16"
+             :note "Active lifecycle recorded in the KitchenSpeak clade declaration.")))
+  (maturity :level experimental))

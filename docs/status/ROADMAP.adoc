@@ -1,22 +1,19 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
-= YOUR Template Repo Roadmap
+= KitchenSpeak project journal
 
-== Current Status
+The lifecycle and maturity record is in
+link:../../.machine_readable/descriptiles/STATE.deed[STATE.deed].
+The project roadmap is link:../../ROADMAP.adoc[ROADMAP.adoc].
 
-Initial development phase.
+== 2026-06-15 — reference prototype
 
-== Milestones
+The standalone repository took over the design and proof material from
+nextgen-languages. The v1 class specification, v2 design and grammar,
+OCaml reference checker, five accepting and ten rejecting examples, and
+Agda NoCurdle proof formed the first prototype. PR #1 has since merged.
 
-=== v0.1.0 - Foundation
-* [ ] Core functionality
-* [ ] Basic documentation
-* [ ] CI/CD pipeline
-
-=== v1.0.0 - Stable Release
-* [ ] Full feature set
-* [ ] Comprehensive tests
-* [ ] Production ready
-
-== Future Directions
-
-_To be determined based on community feedback._
+The prototype emits hardware-abstraction traces. Choreographic
+deadlock-freedom, ceremony commutation and deployment on real hardware
+remain open. The June record also calls for Emulsion and Sear proofs,
+a QTT-Agda linearity pass, a Lean port, completion of the six-document
+design review, and reconciling the former monorepo copy.
