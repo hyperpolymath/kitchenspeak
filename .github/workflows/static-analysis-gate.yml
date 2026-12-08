@@ -142,35 +142,30 @@ jobs:
         with:
           fetch-depth: 0
       - name: Setup Elixir for Hypatia scanner
-        id: beam
-        continue-on-error: true
         uses: erlef/setup-beam@v1.24.1
         with:
           elixir-version: '1.19.4'
           otp-version: '28.3'
-      - name: Clone and build Hypatia
-        id: build
-        continue-on-error: true
+      - name: Checkout Hypatia scanner
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: hyperpolymath/hypatia
+          ref: e5ca2c3cbf0193090b9d52b99bb17dc200e80d50
+          path: .hypatia-tool
+          persist-credentials: false
+      - name: Prepare Hypatia outside the scan target
         run: |
-          git clone https://github.com/hyperpolymath/hypatia.git "$HOME/hypatia" 2>/dev/null || true
-          if [ -f "$HOME/hypatia/mix.exs" ]; then
-            cd "$HOME/hypatia"
-            # Build escript if neither hypatia nor hypatia-v2 exists
-            if [ ! -f hypatia ] && [ ! -f hypatia-v2 ]; then
-              mix deps.get
-              mix escript.build
-            fi
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Hypatia scanner not available — skipping scan"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+          mv .hypatia-tool "$RUNNER_TEMP/hypatia"
+          cd "$RUNNER_TEMP/hypatia"
+          if [ ! -x hypatia ] && [ ! -x hypatia-v2 ]; then
+            mix deps.get
+            mix escript.build
           fi
       - name: Run Hypatia scan
         id: scan
-        if: steps.build.outputs.ready == 'true'
         run: |
           set +e
-          HYPATIA_FORMAT=json "$HOME/hypatia/hypatia-cli.sh" scan . --exit-zero > hypatia-findings.json
+          HYPATIA_FORMAT=json "$RUNNER_TEMP/hypatia/hypatia-cli.sh" scan . --exit-zero > hypatia-findings.json
           HYP_EXIT=$?
           set -e
 
@@ -194,11 +189,11 @@ jobs:
             exit 1
           fi
 
-          TOTAL=$(jq '. | length' hypatia-findings.json 2>/dev/null || echo 0)
-          CRITICAL=$(jq '[.[] | select(.severity == "critical")] | length' hypatia-findings.json 2>/dev/null || echo 0)
-          HIGH=$(jq '[.[] | select(.severity == "high")] | length' hypatia-findings.json 2>/dev/null || echo 0)
-          MEDIUM=$(jq '[.[] | select(.severity == "medium")] | length' hypatia-findings.json 2>/dev/null || echo 0)
-          LOW=$(jq '[.[] | select(.severity == "low")] | length' hypatia-findings.json 2>/dev/null || echo 0)
+          TOTAL=$(jq '. | length' hypatia-findings.json)
+          CRITICAL=$(jq '[.[] | select(.severity == "critical")] | length' hypatia-findings.json)
+          HIGH=$(jq '[.[] | select(.severity == "high")] | length' hypatia-findings.json)
+          MEDIUM=$(jq '[.[] | select(.severity == "medium")] | length' hypatia-findings.json)
+          LOW=$(jq '[.[] | select(.severity == "low")] | length' hypatia-findings.json)
 
           echo "total=$TOTAL" >> "$GITHUB_OUTPUT"
           echo "critical=$CRITICAL" >> "$GITHUB_OUTPUT"
@@ -206,7 +201,6 @@ jobs:
           echo "medium=$MEDIUM" >> "$GITHUB_OUTPUT"
           echo "low=$LOW" >> "$GITHUB_OUTPUT"
       - name: Emit check annotations
-        if: steps.build.outputs.ready == 'true'
         run: |
           # Findings carry no `.message` (keys: action,file,line,reason,rule_module,
           # severity,type), so every annotation read "null". `.file` is an absolute
@@ -224,7 +218,6 @@ jobs:
             end
           ' hypatia-findings.json || true
       - name: Write step summary
-        if: steps.build.outputs.ready == 'true'
         run: |
           cat <<EOF >> "$GITHUB_STEP_SUMMARY"
           ## Hypatia Scan Results
@@ -237,13 +230,6 @@ jobs:
           | Low      | ${{ steps.scan.outputs.low }} |
           | **Total**| ${{ steps.scan.outputs.total }} |
           EOF
-      - name: Create stub findings (when Hypatia unavailable)
-        if: steps.build.outputs.ready != 'true'
-        run: |
-          echo "[]" > hypatia-findings.json
-          echo "## Hypatia Scan" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Skipped: Hypatia scanner not available in this environment." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload hypatia findings
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -251,7 +237,7 @@ jobs:
           path: hypatia-findings.json
           retention-days: 90
       - name: Fail on critical security findings
-        if: steps.build.outputs.ready == 'true' && steps.scan.outputs.critical > 0
+        if: fromJSON(steps.scan.outputs.critical) > 0
         run: |
           echo "::error::Hypatia found ${{ steps.scan.outputs.critical }} critical security issue(s) — blocking merge"
           exit 1
