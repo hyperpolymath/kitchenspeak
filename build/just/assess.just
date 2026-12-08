@@ -203,7 +203,7 @@ verify:
     check_file "LICENSE"
     check_either "CONTRIBUTING.md" "CONTRIBUTING.adoc"
     check_either "README.adoc" "README.md"
-    check_file ".machine_readable/descriptiles/STATE.a2ml"
+    check_file ".machine_readable/descriptiles/STATE.deed"
     check_file ".machine_readable/descriptiles/META.a2ml"
     check_file ".machine_readable/descriptiles/ECOSYSTEM.a2ml"
     check_either "CHANGELOG.md" "CHANGELOG.adoc"

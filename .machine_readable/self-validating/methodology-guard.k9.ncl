@@ -55,7 +55,7 @@ let methodology_guard = {
     state_not_template = {
       description = "STATE.a2ml must not contain template placeholders",
       severity = "warning",
-      file = ".machine_readable/descriptiles/STATE.a2ml",
+      file = ".machine_readable/descriptiles/STATE.deed",
       reject_patterns = ["{{PLACEHOLDER}}", "{{PROJECT}}", "rsr-template-repo"],
     },
 
