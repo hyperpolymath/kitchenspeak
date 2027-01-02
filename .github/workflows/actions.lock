@@ -19,7 +19,7 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/governance.yml':
         - 'metadatastician/standards@00c2d8b5aacd00ea496bffc1b7fdd914f55cf0ec'
-    '.github/workflows/guix-nix-policy.yml':
+    '.github/workflows/guix-policy.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
     '.github/workflows/hypatia-scan.yml':
         - 'metadatastician/standards@00c2d8b5aacd00ea496bffc1b7fdd914f55cf0ec'
